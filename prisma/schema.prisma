@@ -1,0 +1,65 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Adding models
+
+model User {
+  id String  @id @default(cuid())
+  email String @unique
+  name String
+  password String
+  role String  @default("LEADER")
+  department String?
+  createdAt DateTime
+
+  collaborators Collaborator[]
+}
+
+model Collaborator {
+  id String @id @default(cuid())
+  clickupUserId String @unique
+  name String
+  email String @unique
+  type String
+
+  leaderId String
+  leader User @relation(fields: [leaderId], references: [id], onDelete: Cascade )
+
+  task  Task[]
+
+  createdAt DateTime @default(now())
+}
+
+model Task {
+  id              String        @id @default(cuid())
+  clickupId       String        @unique
+  name            String
+  status          String
+  taskType        String?
+  complexity      String?
+  dateCreated     DateTime
+  dateClosed      DateTime?
+  timeSpent       Int           @default(0)
+  
+  collaboratorId  String?
+  collaborator    Collaborator? @relation(fields: [collaboratorId], references: [id], onDelete: SetNull)
+  
+  parentTaskId    String?
+  parentTask      Task?         @relation("TaskSubtasks", fields: [parentTaskId], references: [id], onDelete: Cascade)
+  subtasks        Task[]        @relation("TaskSubtasks")
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
